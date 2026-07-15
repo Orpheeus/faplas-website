@@ -72,3 +72,14 @@ def crear_producto(producto: Producto):
 
         # Devolvemos el producto recién creado, incluyendo su ID
         return producto
+
+@app.get("/api/productos/{producto_id}")
+def get_producto(producto_id: int):
+    """
+    Recibe un ID de producto en la URL y devuelve el producto correspondiente si existe.
+    """
+    with Session(engine) as session:
+        producto = session.get(Producto, producto_id)
+        if not producto:
+            return {"error": "Producto no encontrado"}
+        return producto
