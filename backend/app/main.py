@@ -1,12 +1,17 @@
 import os
+from datetime import datetime, timedelta, timezone
+from typing import Optional
 import shutil
 from uuid import uuid4
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, File, UploadFile, HTTPException
+from fastapi import FastAPI, File, UploadFile, HTTPException, Depends, status
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from sqlmodel import SQLModel, create_engine, Session, select
+from sqlmodel import SQLModel, create_engine, Session, select, Field
 from app.models import Producto
+import jwt
+from passlib.context import CryptContext
 
 # Configuración del motor de base de datos local
 sqlite_file_name = "database.db"
@@ -23,6 +28,84 @@ async def lifespan(app: FastAPI):
 
 # 2. INICIALIZACIÓN DE FASTAPI PASANDO EL LIFESPAN
 app = FastAPI(title="API del Catálogo Digital", lifespan=lifespan)
+
+from datetime import datetime, timedelta, timezone
+from typing import Optional
+from fastapi import Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from passlib.context import CryptContext
+import jwt
+from sqlmodel import Field, SQLModel, Session, select 
+
+# Configuración de Seguridad JWT
+SECRET_KEY = "tu_clave_secreta_super_segura"
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 30
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
+
+# Modelo de base de datos
+class Usuario(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    username: str = Field(unique=True, index=True)
+    hashed_password: str 
+
+# Funciones de seguridad
+def verificar_password(plain_password, hashed_password):
+    return pwd_context.verify(plain_password, hashed_password)
+
+def obtener_password_hash(password):
+    return pwd_context.hash(password)
+
+def crear_token_acceso(data: dict, expires_delta: Optional[timedelta] = None):
+    to_encode = data.copy()
+    if expires_delta:
+        expire = datetime.now(timezone.utc) + expires_delta
+    else:
+        expire = datetime.now(timezone.utc) + timedelta(minutes=15)
+    to_encode.update({"exp": expire})
+    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+
+# Dependencia (Candado)
+def get_usuario_actual(token: str = Depends(oauth2_scheme)):
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Credenciales inválidas",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        username: str = payload.get("sub")
+        if username is None:
+            raise credentials_exception
+    except jwt.PyJWTError:
+        raise credentials_exception
+        
+    with Session(engine) as session:
+        usuario = session.exec(select(Usuario).where(Usuario.username == username)).first()
+        if usuario is None:
+            raise credentials_exception
+        return usuario
+
+# Endpoint de Login
+@app.post("/login")
+def login(form_data: OAuth2PasswordRequestForm = Depends()):
+    with Session(engine) as session:
+        usuario = session.exec(select(Usuario).where(Usuario.username == form_data.username)).first()
+        
+        if not usuario or not verificar_password(form_data.password, usuario.hashed_password):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Usuario o contraseña incorrectos",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        
+        access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+        access_token = crear_token_acceso(
+            data={"sub": usuario.username}, expires_delta=access_token_expires
+        )
+        return {"access_token": access_token, "token_type": "bearer"}
 
 # -----------------------------------------------------------------------------
 # CONFIGURACIÓN DE ARCHIVOS ESTÁTICOS (Para las imágenes)
@@ -62,7 +145,7 @@ def get_productos():
         return productos
 
 @app.post("/api/productos")
-def crear_producto(producto: Producto):
+def crear_producto(producto: Producto, usuario_actual: Usuario = Depends(get_usuario_actual)):
     with Session(engine) as session:
         session.add(producto)
         session.commit()
