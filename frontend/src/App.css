@@ -2,10 +2,10 @@
 
 /* Paleta de colores para Shiny */
 @theme {
-  --color-shiny-navy: #1E3A8A;   /* Azul marino elegante para barras de navegación o footers */
-  --color-shiny-white: #FFFFFF;  /* Blanco puro para tarjetas y limpieza visual */
-  --color-shiny-light: #F0F9FF;  /* Un fondo con un toque ligerísimo de azul agua */
-  --color-shiny-accent: #0284C7; /* Un azul más vibrante para botones o enlaces */
+  --color-shiny-navy: #1E3A8A;  
+  --color-shiny-white: #FFFFFF;  
+  --color-shiny-light: #F0F9FF;  
+  --color-shiny-accent: #0284C7; 
 }
 
 /* 3. A partir de aquí, tu CSS original se mantiene intacto */

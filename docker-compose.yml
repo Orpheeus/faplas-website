@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ./backend
+    container_name: shiny_backend
+    restart: always
+    expose:
+      - "8000"
+
+  frontend:
+    build: ./frontend
+    container_name: shiny_frontend
+    restart: always
+    ports:
+      - "80:80" # Mapea el puerto 80 del VPS al puerto 80 del contenedor Nginx
+    depends_on:
+      - backend
