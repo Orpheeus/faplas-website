@@ -1,92 +1,88 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import api from '../api';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 
 export default function Login() {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  
+  // Estado temporal para manejar los inputs
+  const [credentials, setCredentials] = useState({ username: '', password: '' });
   const navigate = useNavigate();
 
-  const handleLogin = async (e) => {
+  const handleChange = (e) => {
+    setCredentials({ ...credentials, [e.target.name]: e.target.value });
+  };
+
+  const handleSubmit = (e) => {
     e.preventDefault();
-    setError('');
-    setLoading(true);
-
-    try {
-      // FastAPI OAuth2PasswordRequestForm espera los datos en formato x-www-form-urlencoded
-      const formData = new URLSearchParams();
-      formData.append('username', username);
-      formData.append('password', password);
-
-      const response = await api.post('/login', formData, {
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-      });
-
-      // Guardamos el token JWT que devuelve el backend en el almacenamiento local del navegador
-      const token = response.data.access_token;
-      localStorage.setItem('token', token);
-
-      // Redirigimos al panel de administración protegido
-      navigate('/admin');
-    } catch (err) {
-      console.error('Error de autenticación:', err);
-      setError('Credenciales incorrectas o error al conectar con el servidor.');
-    } finally {
-      setLoading(false);
-    }
+    // Aquí conectaremos con el endpoint de login de FastAPI más adelante
+    console.log("Intentando iniciar sesión con:", credentials);
+    
+    // Simulación: Al "iniciar sesión", lo mandamos al panel de control
+    navigate('/admin');
   };
 
   return (
-    <div className="max-w-md mx-auto mt-20 bg-white rounded-2xl shadow-sm p-8 border border-slate-200">
-      <div className="text-center mb-8">
-        <h1 className="text-2xl font-bold text-slate-900">Acceso de Administrador</h1>
-        <p className="text-slate-500 text-sm mt-1">Ingresa para gestionar el inventario de FAPLAS.</p>
+    <div className="min-h-[calc(100vh-76px)] flex items-center justify-center bg-shiny-light px-4 py-12">
+      <div className="max-w-md w-full bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
+        
+        {/* Cabecera de la tarjeta */}
+        <div className="bg-shiny-navy py-8 text-center">
+          <h2 className="text-3xl font-black text-shiny-white tracking-widest">SHINY</h2>
+          <p className="text-shiny-light text-sm mt-2 opacity-90 font-medium">
+            Acceso Seguro
+          </p>
+        </div>
+
+        {/* Formulario */}
+        <div className="p-8">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div>
+              <label className="block text-sm font-bold text-shiny-navy mb-2">
+                Usuario
+              </label>
+              <input
+                type="text"
+                name="username"
+                value={credentials.username}
+                onChange={handleChange}
+                className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-shiny-accent focus:border-transparent transition-all"
+                placeholder="admin"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-shiny-navy mb-2">
+                Contraseña
+              </label>
+              <input
+                type="password"
+                name="password"
+                value={credentials.password}
+                onChange={handleChange}
+                className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-shiny-accent focus:border-transparent transition-all"
+                placeholder="••••••••"
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full bg-shiny-accent text-shiny-white py-3.5 rounded-lg font-bold text-lg hover:bg-opacity-90 active:scale-95 transition-all shadow-md mt-4 cursor-pointer"
+            >
+              Entrar al Sistema
+            </button>
+          </form>
+
+          {/* Enlace sutil para regresar si el admin entró por error */}
+          <div className="mt-8 text-center">
+            <Link 
+              to="/" 
+              className="text-sm text-gray-400 hover:text-shiny-navy font-medium transition-colors"
+            >
+              ← Volver al catálogo
+            </Link>
+          </div>
+        </div>
       </div>
-
-      {error && (
-        <div className="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded text-sm">
-          <p>{error}</p>
-        </div>
-      )}
-
-      <form onSubmit={handleLogin} className="space-y-5">
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">Correo o Usuario</label>
-          <input 
-            type="text" 
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-            className="w-full px-4 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm"
-            placeholder="admin@faplas.com"
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">Contraseña</label>
-          <input 
-            type="password" 
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            className="w-full px-4 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm"
-            placeholder="••••••••"
-          />
-        </div>
-
-        <button 
-          type="submit" 
-          disabled={loading}
-          className="w-full bg-slate-900 hover:bg-slate-800 text-white font-medium py-2.5 px-4 rounded-xl transition-colors text-sm shadow-sm disabled:opacity-50"
-        >
-          {loading ? 'Verificando...' : 'Iniciar Sesión'}
-        </button>
-      </form>
     </div>
   );
 }
