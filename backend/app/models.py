@@ -7,4 +7,4 @@ class Producto(SQLModel, table=True):
     descripcion: str
     precio: float
     disponible: bool = Field(default=True)
-    image_url: Optional[str] = Field(default=None)
+    imagen_url: Optional[str] = Field(default=None)

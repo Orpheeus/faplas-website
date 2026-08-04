@@ -138,13 +138,13 @@ def read_root():
 # -----------------------------------------------------------------------------
 # ENDPOINTS ORIGINALES (GET y POST básico)
 # -----------------------------------------------------------------------------
-@app.get("/api/productos")
+@app.get("/api/productos/")
 def get_productos():
     with Session(engine) as session:
         productos = session.exec(select(Producto)).all()
         return productos
 
-@app.post("/api/productos")
+@app.post("/api/productos/")
 def crear_producto(producto: Producto, usuario_actual: Usuario = Depends(get_usuario_actual)):
     with Session(engine) as session:
         session.add(producto)
@@ -191,7 +191,7 @@ def eliminar_producto(producto_id: int):
             raise HTTPException(status_code=404, detail="Producto no encontrado")
         
         # Opcional: Borrar la imagen física asociada del servidor para no acumular basura
-        if db_producto.image_url and "static/uploads" in db_producto.image_url:
+        if db_producto.imagen_url and "static/uploads" in db_producto.imagen_url:
             nombre_archivo = db_producto.imagen_url.split("/")[-1]
             ruta_archivo = os.path.join(UPLOAD_DIR, nombre_archivo)
             if os.path.exists(ruta_archivo):
